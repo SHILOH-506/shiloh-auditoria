@@ -1,0 +1,117 @@
+ 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#081831">
+<title>SHILOH AUDITORÍA</title>
+<style>
+*{box-sizing:border-box}
+body{background:#081831;color:white;font-family:Arial,sans-serif;margin:0;padding:18px;text-align:center}
+main{max-width:500px;margin:auto}
+h1{font-size:23px}
+h2{color:#38bdf8;font-size:17px}
+.panel{background:#102746;border:1px solid #23476b;border-radius:20px;padding:20px;margin:15px 0}
+.numero{font-size:42px;font-weight:bold;margin:12px 0}
+label{display:block;margin-top:15px;color:#a9cde9}
+input,button,a.boton{width:100%;padding:13px;margin:7px 0;border-radius:10px;font-size:16px}
+input{background:#081831;color:white;border:1px solid #427096;text-align:center}
+button,a.boton{display:block;background:#38bdf8;color:#081831;border:0;font-weight:bold;text-decoration:none}
+small{color:#a9cde9}
+table{width:100%;font-size:12px;border-collapse:collapse}
+td,th{padding:8px 3px;border-bottom:1px solid #345}
+</style>
+</head>
+<body>
+<main>
+<h1>SHILOH COSTA RICA RADIO</h1>
+<h2>AUDITORÍA DE CONEXIONES</h2>
+<p>Corte diario: 6:30 p. m.</p>
+
+<div class="panel">
+<small>CONTADOR HISTÓRICO WEB</small>
+<div class="numero" id="total">—</div>
+<small>SESIONES RADIOBOSS</small>
+<div class="numero" id="sesiones">—</div>
+<hr>
+<p>Incremento web: <b id="incremento">—</b></p>
+<p>Diferencia: <b id="diferencia">—</b></p>
+<p id="estado">Pendiente de registro</p>
+</div>
+
+<a class="boton" href="https://www.radioshiloh.com" target="_blank" rel="noopener">Consultar página oficial</a>
+<a class="boton" href="https://c15.radioboss.fm/#stats" target="_blank" rel="noopener">Consultar RadioBOSS</a>
+
+<div class="panel">
+<h2>REGISTRAR CORTE DIARIO</h2>
+<label>Fecha del corte</label>
+<input type="date" id="fecha">
+<label>Contador acumulado web</label>
+<input type="number" id="web" min="0" step="1" placeholder="Ejemplo: 360152">
+<label>Sesiones RadioBOSS</label>
+<input type="number" id="radio" min="0" step="1" placeholder="Total de conexiones">
+<button onclick="guardar()">GUARDAR REGISTRO</button>
+<small>Introduce las cifras del mismo período de medición.</small>
+</div>
+
+<div class="panel">
+<h2>HISTORIAL DIARIO</h2>
+<table>
+<thead><tr><th>Fecha</th><th>Web</th><th>Sesiones</th><th>Dif.</th></tr></thead>
+<tbody id="historial"></tbody>
+</table>
+</div>
+<small>SHILOH COSTA RICA RADIO<br>El cielo es el límite</small>
+</main>
+
+<script>
+const el=id=>document.getElementById(id);
+const formato=n=>n.toLocaleString('es-CR');
+let datos=JSON.parse(localStorage.getItem('shilohAuditoria')||'[]');
+
+el('fecha').value=new Intl.DateTimeFormat('sv-SE',{
+timeZone:'America/Costa_Rica'
+}).format(new Date());
+
+function guardar(){
+let fecha=el('fecha').value;
+let web=el('web').valueAsNumber;
+let radio=el('radio').valueAsNumber;
+if(!fecha||!Number.isSafeInteger(web)||!Number.isSafeInteger(radio)||web<0||radio<0){
+alert('Completa la fecha y las dos cifras correctamente.');
+return;
+}
+datos=datos.filter(d=>d.fecha!==fecha);
+datos.push({fecha,web,radio});
+datos.sort((a,b)=>a.fecha.localeCompare(b.fecha));
+localStorage.setItem('shilohAuditoria',JSON.stringify(datos));
+mostrar();
+}
+
+function calcular(i){
+if(i===0)return null;
+let a=datos[i-1],b=datos[i];
+let dias=(Date.parse(b.fecha)-Date.parse(a.fecha))/86400000;
+if(dias!==1||b.web<a.web)return null;
+let incremento=b.web-a.web;
+return {incremento,diferencia:b.radio-incremento};
+}
+
+function mostrar(){
+if(!datos.length)return;
+let i=datos.length-1,d=datos[i],c=calcular(i);
+el('total').textContent=formato(d.web);
+el('sesiones').textContent=formato(d.radio);
+el('incremento').textContent=c?formato(c.incremento):'—';
+el('diferencia').textContent=c?formato(c.diferencia):'—';
+el('estado').textContent=!c?'Falta un corte anterior comparable':c.diferencia===0?'Los totales coinciden':c.diferencia>0?'Web registra menos conexiones':'Web registra más conexiones';
+el('historial').innerHTML=datos.map((d,i)=>{
+let c=calcular(i);
+return '<tr><td>'+d.fecha+'</td><td>'+formato(d.web)+'</td><td>'+formato(d.radio)+'</td><td>'+(c?formato(c.diferencia):'—')+'</td></tr>';
+}).reverse().join('');
+}
+mostrar();
+</script>
+</body>
+</html>
